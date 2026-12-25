@@ -25,3 +25,5 @@ services:
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - redis
+# beat joins this file in increment 7,
+# flower in increment 11
