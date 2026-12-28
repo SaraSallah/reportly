@@ -1,51 +1,31 @@
 # Reportly
 
-A mobile app that generates a daily report of US dollar exchange rates.
+A work-in-progress app that generates daily reports — starting with currency exchange rates — with the heavy work done in the background by Celery.
 
-- **Backend** (`backend/`): Django REST Framework, Celery, Redis, SQLite
-- **Mobile** (`mobile/`): Expo, React Native, TypeScript
+**Status: actively being built.** The backend is the current focus; the mobile app is being added to gradually. Structure and APIs will change.
 
-Rates come from [open.er-api.com](https://open.er-api.com).
+## How it works
 
-## Run the backend
+1. A report is requested for today.
+2. A Celery worker fetches the data and stores a snapshot for that day.
+3. The API serves today's snapshot, and the mobile app displays it.
 
-Requires Docker.
+## Structure
 
-```bash
-cd backend
-docker compose up --build -d
-docker compose exec web python manage.py migrate
-```
+- `backend/` — Django + DRF API, Celery worker, Redis as broker.
+- `mobile/` — Expo / React Native app.
 
-The API runs at `http://localhost:8000`.
+## Running the backend
 
-## Run the mobile app
+    cd backend
+    docker compose up
 
-Requires Node.js, with the backend already running.
+## Stack
 
-```bash
-cd mobile
-npm install
-npx expo start
-```
+Django 6.1, DRF, Celery, Redis, SQLite for development, Expo + React Native + TypeScript.
 
-Press `i` for the iOS simulator, or scan the QR code with a phone on the same Wi-Fi.
+## In progress
 
-To use a phone, add your computer's IP address to `ALLOWED_HOSTS` in
-`backend/reportly/settings.py`. Otherwise Django answers with a 400 error.
-
-## API
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `POST` | `/api/reports/generate/` | Start generating today's report |
-| `GET` | `/api/reports/today/` | Get today's report, or 404 if there isn't one |
-
-A report's status is `pending`, `completed` or `failed`.
-
-## Run the tests
-
-```bash
-cd backend
-docker compose exec web python manage.py test
-```
+- A beat schedule so the daily report is generated automatically, not only on request.
+- The mobile screen that shows today's report.
+- More report types beyond currency rates.
