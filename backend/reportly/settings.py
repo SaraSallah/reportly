@@ -26,7 +26,9 @@ SECRET_KEY = 'django-insecure-yif_z*$u@y1tr%4)u34h97y38j_ft7=vlag!_28ukl8#q@q-l0
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# The LAN address lets a phone reach the dev server; update it when this machine's
+# IP address changes.
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', '192.168.1.7']
 
 
 # Application definition

@@ -15,11 +15,12 @@ def request_today_report():
         return report, created
 
     # A previously failed report is retried.
-    if report.status == ReportStatus.FAILED:
+    retrying = report.status == ReportStatus.FAILED
+    if retrying:
         report.status = ReportStatus.PENDING
         report.save(update_fields=["status"])
 
-    if created:
+    if created or retrying:
         generate_reports.delay()
 
     return report, created

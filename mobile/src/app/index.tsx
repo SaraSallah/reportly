@@ -1,98 +1,110 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import CustomButton from "@/components/CustomButton";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { useTodayReport } from "@/hooks/use-today-report";
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+const TOP_CURRENCIES = [
+  "EGP","EUR", "GBP", "JPY", "CHF", "CAD", "CNY", "SAR", "AED", "KWD",
+];
+
+const STATUS_MESSAGES = {
+  idle: "Generate or open today's report.",
+  loading: "Loading today's report...",
+  pending: "Generating your report...",
+  not_found: "No report has been generated today.",
+  completed: "Your report is ready!",
+};
 
 export default function HomeScreen() {
+  const theme = useTheme();
+  const { state, isBusy, generate, load } = useTodayReport();
+  const report = state.status === "completed" ? state.report : null;
+  const rates = report?.rates ?? {};
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={[styles.screen, { backgroundColor: theme.background }]}>
+      <View>
+        <ThemedText type="subtitle">Reportly</ThemedText>
+        <ThemedText themeColor="textSecondary">Your daily financial overview</ThemedText>
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
+      <ThemedView type="backgroundElement" style={styles.card}>
+        {isBusy && <ActivityIndicator />}
+        <ThemedText style={styles.message}>
+          {state.status === "failed" ? state.message : STATUS_MESSAGES[state.status]}
         </ThemedText>
+      </ThemedView>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+      <View style={styles.buttons}>
+        <CustomButton
+          testID="generate-report"
+          title="Generate"
+          disabled={isBusy}
+          onPress={generate}
+        />
+        <CustomButton
+          testID="load-report"
+          title="Today's report"
+          variant="secondary"
+          disabled={isBusy}
+          onPress={load}
+        />
+      </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {report && (
+        <FlatList
+          data={TOP_CURRENCIES.filter((code) => code in rates)}
+          keyExtractor={(code) => code}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              1 {report.currency} on {report.day}
+            </ThemedText>
+          }
+          renderItem={({ item: code }) => (
+            <View style={[styles.row, { borderBottomColor: theme.backgroundSelected }]}>
+              <ThemedText>{code}</ThemedText>
+              <ThemedText>
+                {rates[code].toLocaleString(undefined, { maximumFractionDigits: 4 })}
+              </ThemedText>
+            </View>
+          )}
+        />
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
     gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
     paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    paddingTop: Spacing.three,
   },
-  title: {
-    textAlign: 'center',
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: 16,
   },
-  code: {
-    textTransform: 'uppercase',
+  message: {
+    flexShrink: 1,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  buttons: {
+    flexDirection: "row",
+    gap: Spacing.two,
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
 });
