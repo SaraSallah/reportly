@@ -1,4 +1,6 @@
 Django
+djangorestframework
 celery
 redis
 packaging
+requests

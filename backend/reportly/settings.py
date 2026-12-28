@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 import os
 from pathlib import Path
+from celery.schedules import crontab
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -37,7 +38,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'reports'
+    'rest_framework',
+    'reports',
 ]
 
 MIDDLEWARE = [
@@ -105,12 +107,14 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
-
 USE_I18N = True
 
 USE_TZ = True
 
+TIME_ZONE = "Africa/Cairo"
+
+CELERY_TIMEZONE = "Africa/Cairo"
+CELERY_ENABLE_UTC = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
@@ -135,3 +139,9 @@ CELERY_BROKER_URL = os.environ.get(
 )
 
 CELERY_RESULT_BACKEND = CELERY_BROKER_URL
+CELERY_BEAT_SCHEDULE = {
+    "fetch_daily_currency_rates": {
+        "task": "reports.tasks.fetch_daily_currency_rates",
+        "schedule": crontab(hour=10, minute=0),  # Run daily at 8 AM
+    },
+}
